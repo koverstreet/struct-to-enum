@@ -184,6 +184,7 @@ let _names: [RecordFieldName; 2] = Record::field_names();
 |---|---|---|
 | `#[stem_name_derive(...)]` | Struct | Merge additional derives onto the generated enum (defaults `Debug, PartialEq, Eq, Clone, Copy` are always kept) |
 | `#[stem_name_attr(...)]` | Struct | Add extra attributes to the generated enum |
+| `#[stem_name_rename_all("...")]` | Struct | How field names become variant names: `"PascalCase"` (default), `"snake_case"`, `"SCREAMING_SNAKE_CASE"` or `"camelCase"` |
 | `#[stem_name(skip)]` | Field | Exclude this field from the generated enum |
 | `#[stem_name(nested)]` | Field | Flatten the field's `FieldName` variants into the parent enum |
 
@@ -193,6 +194,7 @@ let _names: [RecordFieldName; 2] = Record::field_names();
 |---|---|---|
 | `#[stem_type_derive(...)]` | Struct | Specify derives for the generated enum (none by default) |
 | `#[stem_type_attr(...)]` | Struct | Add extra attributes to the generated enum |
+| `#[stem_type_rename_all("...")]` | Struct | How field names become variant names: `"PascalCase"` (default), `"snake_case"`, `"SCREAMING_SNAKE_CASE"` or `"camelCase"` |
 | `#[stem_type(skip)]` | Field | Exclude this field from the generated enum |
 | `#[stem_type(nested)]` | Field | Flatten the field's `FieldType` variants into the parent enum |
 

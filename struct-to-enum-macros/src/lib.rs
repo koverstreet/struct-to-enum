@@ -18,7 +18,8 @@ use syn::DeriveInput;
 /// For enum variants without values use `FieldName` instead.
 ///
 /// Each non-skipped field becomes a variant `VariantName(FieldType)` where the variant name is
-/// the field name in `PascalCase`. The variants are ordered by field declaration order.
+/// the field name in `PascalCase` - or as `#[stem_type_rename_all]` says. The variants are
+/// ordered by field declaration order.
 ///
 /// **No derives are added by default.** Add derives with `#[stem_type_derive(...)]`.
 ///
@@ -27,6 +28,7 @@ use syn::DeriveInput;
 /// |-----------|--------|-------------|
 /// | `#[stem_type(skip)]` | field | Exclude this field from the generated enum. |
 /// | `#[stem_type(nested)]` | field | Flatten the nested struct's `FieldType` variants into this enum. |
+/// | `#[stem_type_rename_all("...")]` | struct | Variant names: `"PascalCase"` (the default), `"snake_case"`, `"SCREAMING_SNAKE_CASE"` or `"camelCase"`. |
 /// | `#[stem_type_derive(...)]` | struct | Derives for the generated enum. None are added by default. |
 /// | `#[stem_type_attr(...)]` | struct | Extra attributes applied verbatim to the generated enum. |
 ///
@@ -150,6 +152,8 @@ use syn::DeriveInput;
         ste_type_derive,
         stem_type_attr,
         ste_type_attr,
+        stem_type_rename_all,
+        ste_type_rename_all,
     )
 )]
 pub fn field_type(input: TokenStream) -> TokenStream {
@@ -165,8 +169,8 @@ pub fn field_type(input: TokenStream) -> TokenStream {
 /// Generates `{StructName}FieldName`, an enum whose variants represent struct field names.
 /// For enum variants with values use `FieldType` instead.
 ///
-/// Each non-skipped field becomes a unit variant in `PascalCase`. The variants are ordered by
-/// field declaration order.
+/// Each non-skipped field becomes a unit variant in `PascalCase` - or as
+/// `#[stem_name_rename_all]` says. The variants are ordered by field declaration order.
 ///
 /// The generated enum derives `Debug`, `PartialEq`, `Eq`, `Clone`, and `Copy` by default.
 /// They can be removed by adding `no_defaults` to the `stem_name_derive` attribute.
@@ -178,6 +182,7 @@ pub fn field_type(input: TokenStream) -> TokenStream {
 /// |-----------|--------|-------------|
 /// | `#[stem_name(skip)]` | field | Exclude this field from the generated enum. |
 /// | `#[stem_name(nested)]` | field | Flatten the nested struct's `FieldName` variants into this enum. |
+/// | `#[stem_name_rename_all("...")]` | struct | Variant names: `"PascalCase"` (the default), `"snake_case"`, `"SCREAMING_SNAKE_CASE"` or `"camelCase"`. |
 /// | `#[stem_name_derive(...)]` | struct | Merge additional derives onto the generated enum (defaults are kept). |
 /// | `#[stem_name_attr(...)]` | struct | Extra attributes applied verbatim to the generated enum. |
 ///
@@ -289,6 +294,8 @@ pub fn field_type(input: TokenStream) -> TokenStream {
         ste_name_derive,
         stem_name_attr,
         ste_name_attr,
+        stem_name_rename_all,
+        ste_name_rename_all,
     )
 )]
 pub fn field_name(input: TokenStream) -> TokenStream {

@@ -2,15 +2,75 @@ use proc_macro2::{Span, TokenStream as TokenStream2};
 #[cfg(any(feature = "nested-type", feature = "nested-name"))]
 use quote::quote;
 use quote::ToTokens;
-use syn::{Attribute, Fields, Ident, Meta, Type};
+use syn::{Attribute, Fields, Ident, LitStr, Meta, Type};
 
-use heck::ToUpperCamelCase;
+use heck::{ToLowerCamelCase, ToShoutySnakeCase, ToSnakeCase, ToUpperCamelCase};
 
 //TODO: maybe I could move derive name constants to this Enum, not sure
 #[derive(Debug, Clone, Copy)]
 pub enum DeriveVariant {
     Type,
     Name,
+}
+
+/// How field names become variant names: `#[stem_type_rename_all("...")]`,
+/// `#[stem_name_rename_all("...")]`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum RenameAll {
+    /// `first_field` -> `FirstField`
+    #[default]
+    Pascal,
+    /// `first_field` -> `first_field`
+    Snake,
+    /// `first_field` -> `FIRST_FIELD`
+    ScreamingSnake,
+    /// `first_field` -> `firstField`
+    Camel,
+}
+
+impl RenameAll {
+    /// Parses the struct's rename attribute, if it has one.
+    pub fn from_attrs(attrs: &[Attribute], attr_names: &[&'static str]) -> syn::Result<Self> {
+        let Some(tokens) = get_meta_list(attrs, attr_names)?.pop() else {
+            return Ok(Self::default());
+        };
+        let lit: LitStr = syn::parse2(tokens)?;
+        match lit.value().as_str() {
+            "PascalCase" => Ok(Self::Pascal),
+            "snake_case" => Ok(Self::Snake),
+            "SCREAMING_SNAKE_CASE" => Ok(Self::ScreamingSnake),
+            "camelCase" => Ok(Self::Camel),
+            other => Err(syn::Error::new_spanned(
+                &lit,
+                format!(
+                    "unknown case \"{other}\": expected \"PascalCase\", \"snake_case\", \
+                     \"SCREAMING_SNAKE_CASE\" or \"camelCase\""
+                ),
+            )),
+        }
+    }
+
+    /// The variant name for a field.
+    fn variant_ident(self, field: &Ident) -> Ident {
+        let name = field.to_string();
+        let name = name.trim_start_matches("r#");
+        let renamed = match self {
+            Self::Pascal => name.to_upper_camel_case(),
+            Self::Snake => name.to_snake_case(),
+            Self::ScreamingSnake => name.to_shouty_snake_case(),
+            Self::Camel => name.to_lower_camel_case(),
+        };
+        // a field written as a raw identifier (`r#type`) keeps it raw
+        if renamed == name && field.to_string().starts_with("r#") {
+            return field.clone();
+        }
+        Ident::new(&renamed, Span::call_site())
+    }
+
+    /// Whether the variants it makes need `#[allow(non_camel_case_types)]`.
+    pub fn non_camel_case(self) -> bool {
+        self != Self::Pascal
+    }
 }
 
 #[derive(Clone)]
@@ -54,11 +114,12 @@ pub fn get_meta_list(
 }
 
 /// Collect struct fields, skipping marked `skip` record marked as `nested`
-/// Returns `FieldInfo` for each included field.
+/// Returns `FieldInfo` for each included field, its variant named by `rename_all`.
 pub fn filter_fields(
     fields: &Fields,
     attr_names: &[&'static str],
     derive_type: DeriveVariant,
+    rename_all: RenameAll,
 ) -> syn::Result<Vec<FieldInfo>> {
     let mut result = Vec::new();
     for field in fields {
@@ -100,10 +161,7 @@ pub fn filter_fields(
         }
 
         let field_ident = field.ident.as_ref().unwrap().clone();
-
-        // TODO: allow changing Enum varint ident generation
-        let field_name = field_ident.to_string();
-        let variant_ident = Ident::new(&field_name.to_upper_camel_case(), Span::call_site());
+        let variant_ident = rename_all.variant_ident(&field_ident);
 
         result.push(FieldInfo {
             field_ident,

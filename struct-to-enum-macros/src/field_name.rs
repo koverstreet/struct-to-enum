@@ -7,7 +7,7 @@ const DEFAULT_DERIVES: &[&str] = &["Debug", "PartialEq", "Eq", "Clone", "Copy"];
 
 #[cfg(feature = "nested-name")]
 use crate::common::{extract_type_ident, macro_rules_field_counter};
-use crate::common::{filter_fields, get_meta_list, path_to_string, DeriveVariant};
+use crate::common::{filter_fields, get_meta_list, path_to_string, DeriveVariant, RenameAll};
 
 fn get_helper_macro_name(type_snake: &str) -> Ident {
     Ident::new(
@@ -84,12 +84,20 @@ impl DeriveFieldName {
 
         let enum_derives = extract_enum_derives(derive_attrs_ts)?;
 
-        let extra_attrs = get_meta_list(&input.attrs, &["stem_name_attr", "ste_name_attr"])?;
+        let mut extra_attrs = get_meta_list(&input.attrs, &["stem_name_attr", "ste_name_attr"])?;
+        let rename_all = RenameAll::from_attrs(
+            &input.attrs,
+            &["stem_name_rename_all", "ste_name_rename_all"],
+        )?;
+        if rename_all.non_camel_case() {
+            extra_attrs.push(quote!(allow(non_camel_case_types)));
+        }
 
         let fields = filter_fields(
             &struct_fields,
             &["stem_name", "ste_name"],
             DeriveVariant::Name,
+            rename_all,
         )?;
 
         let type_snake = ident.to_string().to_snake_case();

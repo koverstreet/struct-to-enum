@@ -6,7 +6,7 @@ use syn::{DeriveInput, Ident, Type};
 
 #[cfg(feature = "nested-type")]
 use crate::common::{extract_type_ident, macro_rules_field_counter};
-use crate::common::{filter_fields, get_meta_list, DeriveVariant};
+use crate::common::{filter_fields, get_meta_list, DeriveVariant, RenameAll};
 
 #[cfg(feature = "nested-type")]
 fn get_helper_macro_name(type_snake: &str) -> Ident {
@@ -70,7 +70,14 @@ impl DeriveFieldType {
         let enum_ident = Ident::new(&(ident.to_string() + "FieldType"), Span::call_site());
 
         let derive_attr = get_meta_list(&input.attrs, &["stem_type_derive", "ste_type_derive"])?;
-        let extra_attrs = get_meta_list(&input.attrs, &["stem_type_attr", "ste_type_attr"])?;
+        let mut extra_attrs = get_meta_list(&input.attrs, &["stem_type_attr", "ste_type_attr"])?;
+        let rename_all = RenameAll::from_attrs(
+            &input.attrs,
+            &["stem_type_rename_all", "ste_type_rename_all"],
+        )?;
+        if rename_all.non_camel_case() {
+            extra_attrs.push(quote!(allow(non_camel_case_types)));
+        }
 
         let struct_fields = match input.data {
             syn::Data::Struct(s) => s.fields,
@@ -86,6 +93,7 @@ impl DeriveFieldType {
             &struct_fields,
             &["stem_type", "ste_type"],
             DeriveVariant::Type,
+            rename_all,
         )?;
 
         #[cfg(feature = "nested-type")]
