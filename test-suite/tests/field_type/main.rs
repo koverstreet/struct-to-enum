@@ -5,4 +5,5 @@ mod generics;
 mod nested;
 mod rename_all;
 mod rich_types;
+mod set_field;
 mod strum;

@@ -47,6 +47,40 @@ pub trait FieldNames<const N: usize> {
     fn field_names() -> [Self::FieldName; N];
 }
 
+/// Implemented by structs that derive [`FieldType`]: a `FieldType` variant stored back into the
+/// field it was made from - the inverse of taking a field's value as its variant.
+///
+/// Deriving `FieldType` on a struct `Foo` generates:
+///
+/// ```ignore
+/// impl SetField for Foo {
+///     type FieldType = FooFieldType;
+///     fn set_field(&mut self, value: FooFieldType) { ... }
+/// }
+/// ```
+///
+/// # Example
+///
+/// ```rust
+/// use struct_to_enum::{FieldType, SetField};
+///
+/// #[derive(FieldType)]
+/// struct Point {
+///     x: i32,
+///     y: i32,
+/// }
+///
+/// let mut p = Point { x: 1, y: 2 };
+/// p.set_field(PointFieldType::Y(5));
+/// assert_eq!((p.x, p.y), (1, 5));
+/// ```
+pub trait SetField {
+    type FieldType;
+
+    /// Sets the field `value`'s variant was made from to the value it holds.
+    fn set_field(&mut self, value: Self::FieldType);
+}
+
 #[cfg(test)]
 mod tests {
     use crate::FieldNames;

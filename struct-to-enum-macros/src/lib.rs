@@ -42,7 +42,11 @@ use syn::DeriveInput;
 /// enum FooFieldType { Field1(T1), Field2(T2), ... }
 ///
 /// impl From<Foo> for [FooFieldType; N] { ... }
+///
+/// impl SetField for Foo { type FieldType = FooFieldType; ... }
 /// ```
+///
+/// `SetField::set_field()` stores a variant's value back into the field it was made from.
 ///
 /// # Example
 ///
