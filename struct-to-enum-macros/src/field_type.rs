@@ -152,6 +152,7 @@ impl DeriveFieldType {
     fn expand_simple(self) -> TokenStream2 {
         let enum_def = self.enum_definition();
         let converter = self.converter_impl();
+        let set_field = self.set_field_impl();
 
         #[cfg(feature = "nested-type")]
         {
@@ -179,6 +180,7 @@ impl DeriveFieldType {
             quote! {
                 #enum_def
                 #converter
+                #set_field
                 #own_helper
             }
         }
@@ -187,6 +189,7 @@ impl DeriveFieldType {
         quote! {
             #enum_def
             #converter
+            #set_field
         }
     }
 
@@ -326,6 +329,18 @@ impl DeriveFieldType {
                             [$(#enum_ty::$variant(source $($path)*)),*]
                         }
                     }
+
+                    impl #impl_generics ::struct_to_enum::SetField for #ty #ty_generics
+                        #where_clause
+                    {
+                        type FieldType = #enum_ty #ty_generics;
+
+                        fn set_field(&mut self, value: Self::FieldType) {
+                            match value {
+                                $(#enum_ty::$variant(value) => self $($path)* = value,)*
+                            }
+                        }
+                    }
                 };
             }
         }
@@ -393,6 +408,39 @@ impl DeriveFieldType {
                 fn from(source: #ident #ty_generics) -> Self {
                     let #destructuring = source;
                     [#(#constructs),*]
+                }
+            }
+        }
+    }
+
+    /// `impl SetField`: each variant's value stored in the field it was made from.
+    fn set_field_impl(&self) -> TokenStream2 {
+        let Self {
+            ident,
+            enum_ident,
+            generics,
+            ..
+        } = self;
+        let fields = self.get_fields_for_simple();
+
+        let (impl_generics, ty_generics, where_clause) = generics.split_for_impl();
+
+        let arms = fields.iter().map(|f| {
+            let field = &f.field_ident;
+            let variant = &f.variant_ident;
+            quote! { #enum_ident::#variant(value) => self.#field = value, }
+        });
+
+        quote! {
+            impl #impl_generics ::struct_to_enum::SetField for #ident #ty_generics
+                #where_clause
+            {
+                type FieldType = #enum_ident #ty_generics;
+
+                fn set_field(&mut self, value: Self::FieldType) {
+                    match value {
+                        #(#arms)*
+                    }
                 }
             }
         }

@@ -109,6 +109,23 @@ assert_eq!(fields[0], ConfigFieldType::Width(1920));
 assert_eq!(fields[1], ConfigFieldType::Height(1080));
 ```
 
+It also implements [`SetField`] on the struct, the other direction: `set_field()` stores a
+variant's value back into the field it was made from.
+
+```rust
+use struct_to_enum::{FieldType, SetField};
+
+#[derive(FieldType)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+let mut p = Point { x: 1, y: 2 };
+p.set_field(PointFieldType::Y(5));
+assert_eq!((p.x, p.y), (1, 5));
+```
+
 #### Nested flattening
 
 Mark a field with `#[stem_type(nested)]` to flatten the nested struct's `FieldType` variants
